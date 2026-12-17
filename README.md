@@ -145,3 +145,13 @@ open Chromance.app
 ## License
 
 Released under the [MIT License](LICENSE). Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+
+
+
+
+
+
+
+https://github.com/fckcolor/colorlab/releases
+
