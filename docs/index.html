@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Chromance — Real-Time Helmholtz–Kohlrausch Compensation for DaVinci Resolve &amp; Nuke</title>
+<meta name="description" content="Chromance: Apple Silicon Metal GPU OpenFX 1.4 plugin + live broadcast color-science monitor for DaVinci Resolve (Free &amp; Studio) and Nuke. Nayatani 1997 &amp; Hellwig 2022 HK compensation." />
+<meta property="og:title" content="Chromance — Helmholtz–Kohlrausch OpenFX for DaVinci Resolve &amp; Nuke" />
+<meta property="og:description" content="Real-time perceptual lightness compensation, 7×7 color-space CST, Filmic DRT, live scopes. Free &amp; open source (MIT)." />
+<style>
+:root{--bg:#0a0d12;--panel:#11151d;--card:#161b25;--border:#262f40;--fg:#edf2f8;--dim:#b5c0d0;--muted:#7f8da3;--accent:#4ea1ff;--pass:#34d378;--warn:#f0b429;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;--mono:"SF Mono",ui-monospace,Menlo,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+nav{position:sticky;top:0;z-index:10;background:rgba(10,13,18,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:56px;gap:14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:var(--fg)}
+.dot{width:22px;height:22px;border-radius:7px;background:conic-gradient(from 210deg,#ff4d79,#ffb84d,#34d378,#38bdf8,#8b5cf6,#ff4d79)}
+.links{display:flex;align-items:center;gap:18px;font-size:14px}
+.links a{color:var(--dim)}
+.lang{display:inline-flex;background:var(--card);border:1px solid var(--border);border-radius:7px;padding:2px;gap:2px}
+.lang button{background:transparent;border:0;color:var(--dim);font-weight:700;font-size:12px;padding:4px 10px;border-radius:5px;cursor:pointer}
+.lang button.on{background:var(--accent);color:#08101c}
+.hero{padding:84px 0 56px;text-align:center}
+.badge{display:inline-block;font-family:var(--mono);font-size:12px;color:var(--accent);background:rgba(78,161,255,.14);border:1px solid rgba(78,161,255,.35);padding:4px 12px;border-radius:99px;margin-bottom:22px}
+h1{font-size:clamp(38px,7vw,68px);line-height:1.08;letter-spacing:-1.2px;font-weight:800}
+h1 span{background:linear-gradient(90deg,#ff4d79,#ffb84d,#34d378,#38bdf8,#8b5cf6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{max-width:720px;margin:22px auto 0;color:var(--dim);font-size:19px}
+.cta{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:34px}
+.btn{display:inline-block;padding:12px 22px;border-radius:9px;font-weight:700;font-size:15px;border:1px solid var(--border);color:var(--fg);background:var(--card)}
+.btn.primary{background:var(--accent);color:#08101c;border-color:var(--accent)}
+.btn:hover{text-decoration:none;filter:brightness(1.12)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:54px}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px}
+.kpi b{display:block;font-size:26px;font-family:var(--mono);color:var(--pass)}
+.kpi span{color:var(--muted);font-size:13px}
+section{padding:58px 0}
+h2{font-size:30px;letter-spacing:-.4px;margin-bottom:8px}
+.lead{color:var(--dim);max-width:760px;margin-bottom:28px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px}
+.card h3{font-size:16px;margin-bottom:6px;color:var(--fg)}
+.card p{color:var(--dim);font-size:14px}
+.legend{display:flex;height:16px;border-radius:5px;overflow:hidden;margin:12px 0 6px;border:1px solid var(--border)}
+.legend i{flex:1}
+.split{display:grid;grid-template-columns:1.1fr 1fr;gap:20px;align-items:center}
+.eq{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:22px;font-family:var(--mono);font-size:14px;color:var(--dim);line-height:2}
+.eq b{color:var(--accent)}
+pre{background:#05070a;border:1px solid var(--border);border-radius:10px;padding:16px;overflow:auto;font-family:var(--mono);font-size:13px;color:#d7e2f0;margin:12px 0}
+.steps{counter-reset:s;display:grid;gap:12px}
+.step{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px 18px 18px 58px;position:relative}
+.step:before{counter-increment:s;content:counter(s);position:absolute;left:18px;top:16px;width:28px;height:28px;border-radius:50%;background:var(--accent);color:#08101c;font-weight:800;display:flex;align-items:center;justify-content:center}
+.step b{display:block;margin-bottom:2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid var(--border);padding:10px 12px;text-align:left}
+th{color:var(--muted);font-weight:600}
+td:first-child{font-family:var(--mono);color:var(--accent);white-space:nowrap}
+footer{border-top:1px solid var(--border);padding:34px 0;color:var(--muted);font-size:14px;text-align:center}
+[data-l]{display:none}
+html[lang=en] [data-l=en],html[lang=tr] [data-l=tr]{display:revert}
+@media(max-width:820px){.grid,.kpis,.split{grid-template-columns:1fr 1fr}.split{grid-template-columns:1fr}.links a.h{display:none}}
+@media(max-width:520px){.grid,.kpis{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+  <a class="brand" href="#top"><span class="dot"></span>Chromance</a>
+  <div class="links">
+    <a class="h" href="#features"><span data-l="en">Features</span><span data-l="tr">Özellikler</span></a>
+    <a class="h" href="#install"><span data-l="en">Install</span><span data-l="tr">Kurulum</span></a>
+    <a class="h" href="#shortcuts"><span data-l="en">Shortcuts</span><span data-l="tr">Kısayollar</span></a>
+    <a id="lnkRepo" href="#">GitHub</a>
+    <span class="lang"><button data-set="en" class="on">EN</button><button data-set="tr">TR</button></span>
+  </div>
+</div></nav>
+
+<header class="hero" id="top"><div class="wrap">
+  <span class="badge">v3.14.0-beta · MIT · macOS Apple Silicon</span>
+  <h1><span>Chromance</span><br>
+    <span style="background:none;color:var(--fg);-webkit-text-fill-color:var(--fg)" data-l="en">See brightness the way the eye does.</span>
+    <span style="background:none;color:var(--fg);-webkit-text-fill-color:var(--fg)" data-l="tr">Parlaklığı göz gibi gör.</span>
+  </h1>
+  <p class="sub">
+    <span data-l="en">Real-time Helmholtz–Kohlrausch perceptual lightness compensation as a Metal GPU OpenFX 1.4 plugin for DaVinci Resolve (Free &amp; Studio) and Nuke — with a live broadcast color-science monitor.</span>
+    <span data-l="tr">DaVinci Resolve (Free &amp; Studio) ve Nuke için Metal GPU OpenFX 1.4 eklentisi olarak gerçek zamanlı Helmholtz–Kohlrausch algısal parlaklık telafisi — canlı yayın kalitesinde renk bilimi monitörüyle birlikte.</span>
+  </p>
+  <div class="cta">
+    <a class="btn primary" id="lnkRel" href="#"><span data-l="en">Download latest release</span><span data-l="tr">Son sürümü indir</span></a>
+    <a class="btn" href="#install"><span data-l="en">How to install</span><span data-l="tr">Nasıl kurulur</span></a>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><b>86 / 86</b><span data-l="en">automated tests passing</span><span data-l="tr">otomatik test geçiyor</span></div>
+    <div class="kpi"><b>&lt; 50 ms</b><span data-l="en">live Studio ↔ Resolve sync</span><span data-l="tr">canlı Studio ↔ Resolve senkron</span></div>
+    <div class="kpi"><b>7 × 7</b><span data-l="en">color-space CST + Filmic DRT</span><span data-l="tr">renk uzayı CST + Filmic DRT</span></div>
+    <div class="kpi"><b>0</b><span data-l="en">compiler warnings (C++/Metal/Swift 6)</span><span data-l="tr">derleyici uyarısı (C++/Metal/Swift 6)</span></div>
+  </div>
+</div></header>
+
+<section><div class="wrap">
+  <h2><span data-l="en">Why it matters</span><span data-l="tr">Neden önemli?</span></h2>
+  <p class="lead">
+    <span data-l="en">Saturated blues, magentas and reds look brighter than a neutral gray with identical physical luminance (Y). Waveforms and luma scopes cannot see this. Chromance measures and compensates it with calibrated appearance models.</span>
+    <span data-l="tr">Doygun mavi, magenta ve kırmızılar, fiziksel luminansı (Y) aynı olan nötr griden daha parlak görünür. Waveform ve luma skopları bunu göremez. Chromance bunu kalibre edilmiş görünüm modelleriyle ölçer ve telafi eder.</span>
+  </p>
+  <div class="split">
+    <div class="eq">
+      <b>Γ<sub>obj</sub></b> = 1 + (−0.866·q(θ) + 0.0872·K<sub>Br</sub>)·s<sub>uv</sub><br>
+      <b>L*<sub>comp</sub></b> = L*(Y) / Γ<sub>obj</sub><br>
+      <b>Y<sub>comp</sub></b> = (L*)<sup>−1</sup>(L*<sub>comp</sub>)<br>
+      <span data-l="en">Exact CIE L* inverse — avoids the ≈ +40% overshoot of naive XYZ / Γ.</span>
+      <span data-l="tr">Tam CIE L* tersi — naif XYZ / Γ bölmesinin ≈ +%40 sapmasını önler.</span>
+    </div>
+    <div>
+      <div class="card"><h3><span data-l="en">False-Color scale</span><span data-l="tr">False-Color ölçeği</span></h3>
+        <div class="legend"><i style="background:#2e6ee6"></i><i style="background:#9aa0aa"></i><i style="background:#f5d22e"></i><i style="background:#fa8819"></i><i style="background:#e8242c"></i><i style="background:#e81ec4"></i></div>
+        <p>&lt;0.98 · <span data-l="en">neutral</span><span data-l="tr">nötr</span> · 1.05 · 1.12 · 1.22 · 1.34+</p>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section id="features"><div class="wrap">
+  <h2><span data-l="en">Features</span><span data-l="tr">Özellikler</span></h2>
+  <p class="lead"><span data-l="en">Everything runs 1:1 across Metal GPU, CPU, WebGL2 monitor and .cube LUT export.</span><span data-l="tr">Her şey Metal GPU, CPU, WebGL2 monitör ve .cube LUT dışa aktarımında birebir aynı çalışır.</span></p>
+  <div class="grid">
+    <div class="card"><h3>OpenFX 1.4 + Metal GPU</h3><p><span data-l="en">Works in Resolve Free — no Studio-only DCTL needed. 4-thread CPU fallback.</span><span data-l="tr">Resolve Free'de çalışır — Studio'ya özel DCTL gerekmez. 4 iş parçacıklı CPU yedeği.</span></p></div>
+    <div class="card"><h3>Nayatani 1997 · Hellwig 2022</h3><p><span data-l="en">VCC / VAC models, SymPy proofs and SciPy cross-validation.</span><span data-l="tr">VCC / VAC modelleri, SymPy ispatları ve SciPy çapraz doğrulaması.</span></p></div>
+    <div class="card"><h3>7×7 CST + Filmic DRT</h3><p>sRGB · Rec.709 · Linear · DaVinci Wide Gamut · Display P3 · Rec.2020 · ACEScct</p></div>
+    <div class="card"><h3><span data-l="en">5-mode monitor</span><span data-l="tr">5 modlu monitör</span></h3><p>Original · Before|After (360° split) · After (HK) · HK False-Color · OOG Mask</p></div>
+    <div class="card"><h3><span data-l="en">Live scopes</span><span data-l="tr">Canlı skoplar</span></h3><p>CIE u′v′ / xy · Oklab vectorscope · Γ histogram · L* vs L*<sub>eq</sub> waveform</p></div>
+    <div class="card"><h3><span data-l="en">Smart diagnostics</span><span data-l="tr">Akıllı teşhis</span></h3><p><span data-l="en">Detects color-space mismatches, OOG pixels, skin tones — with 1-click fixes. English / Türkçe.</span><span data-l="tr">Renk uzayı uyumsuzluğu, OOG pikseller, ten tonlarını algılar — tek tık düzeltme. English / Türkçe.</span></p></div>
+    <div class="card"><h3>Skin-Tone Protection</h3><p><span data-l="en">Narrow I-Line mask preserves natural faces.</span><span data-l="tr">Dar I-Line maskesi doğal yüzleri korur.</span></p></div>
+    <div class="card"><h3>.cube 3D LUT</h3><p><span data-l="en">One-click 33³ export of the active recipe, plus A/B memory slots.</span><span data-l="tr">Aktif ayarın tek tıkla 33³ dışa aktarımı ve A/B bellek slotları.</span></p></div>
+    <div class="card"><h3><span data-l="en">Zero-disk IPC</span><span data-l="tr">Sıfır-disk IPC</span></h3><p><span data-l="en">Lock-free shared-memory video + control blocks. No temp files.</span><span data-l="tr">Kilitsiz paylaşımlı bellek video + kontrol blokları. Geçici dosya yok.</span></p></div>
+  </div>
+</div></section>
+
+<section id="install"><div class="wrap">
+  <h2><span data-l="en">Install</span><span data-l="tr">Kurulum</span></h2>
+  <p class="lead"><span data-l="en">macOS 13+ on Apple Silicon. No manual paths — macOS asks for your admin password once.</span><span data-l="tr">Apple Silicon üzerinde macOS 13+. Elle yol yazmak yok — macOS yönetici şifrenizi yalnızca bir kez sorar.</span></p>
+  <div class="steps">
+    <div class="step"><b><span data-l="en">Easiest: the .pkg installer</span><span data-l="tr">En kolay: .pkg kurulum paketi</span></b>
+      <span data-l="en">Download <code>Chromance-OFX-…-arm64.pkg</code> from Releases and double-click it (right-click → Open if Gatekeeper asks). Restart Resolve.</span>
+      <span data-l="tr">Releases'tan <code>Chromance-OFX-…-arm64.pkg</code> dosyasını indirip çift tıklayın (Gatekeeper sorarsa sağ tık → Aç). Resolve'u yeniden başlatın.</span></div>
+    <div class="step"><b><span data-l="en">Full install (plugin + Studio app)</span><span data-l="tr">Tam kurulum (eklenti + Studio uygulaması)</span></b>
+      <span data-l="en">Clone the repo and double-click <code>Install Chromance.command</code>, or run:</span>
+      <span data-l="tr">Repoyu klonlayıp <code>Install Chromance.command</code> dosyasına çift tıklayın veya şunu çalıştırın:</span>
+<pre>git clone https://github.com/&lt;you&gt;/chromance && cd chromance
+./install.sh</pre></div>
+    <div class="step"><b><span data-l="en">Use it in Resolve</span><span data-l="tr">Resolve'da kullanın</span></b>
+      <span data-l="en">Color page → Effects → Open FX → Chromance → Chromance HK, then open Chromance.app.</span>
+      <span data-l="tr">Color sayfası → Effects → Open FX → Chromance → Chromance HK, ardından Chromance.app'i açın.</span></div>
+  </div>
+</div></section>
+
+<section id="shortcuts"><div class="wrap">
+  <h2><span data-l="en">Keyboard shortcuts</span><span data-l="tr">Klavye kısayolları</span></h2><br>
+  <table>
+    <tr><td>1 – 5</td><td>Original · Before|After · After (HK) · False-Color · OOG Mask</td></tr>
+    <tr><td>B</td><td><span data-l="en">Bypass HK</span><span data-l="tr">HK'yı atla</span></td></tr>
+    <tr><td>S · W · X</td><td><span data-l="en">Split on/off · cycle direction · flip sides</span><span data-l="tr">Split aç/kapa · yön değiştir · tarafları çevir</span></td></tr>
+    <tr><td>[ ] · ← →</td><td><span data-l="en">Rotate split ±15° · nudge ±5%</span><span data-l="tr">Split ±15° döndür · ±%5 kaydır</span></td></tr>
+    <tr><td>F · ⇧F</td><td><span data-l="en">False-Color on/off · cycle mode</span><span data-l="tr">False-Color aç/kapa · mod değiştir</span></td></tr>
+    <tr><td>E · ⌥1 / ⌥2</td><td><span data-l="en">Export .cube · A/B slots</span><span data-l="tr">.cube dışa aktar · A/B slotlar</span></td></tr>
+    <tr><td>L · Space · ?</td><td><span data-l="en">Grading↔Lab · lock readout · help</span><span data-l="tr">Grading↔Lab · ölçümü kilitle · yardım</span></td></tr>
+  </table>
+</div></section>
+
+<footer><div class="wrap">
+  <p>Chromance v3.14.0-beta · MIT License ·
+    <a id="lnkRepo2" href="#">GitHub</a> ·
+    <a id="lnkIssues" href="#"><span data-l="en">Report an issue</span><span data-l="tr">Sorun bildir</span></a></p>
+  <p style="margin-top:8px"><span data-l="en">Nayatani (1997) · Hellwig, Stolitzka &amp; Fairchild (2022) · IEC 61966-2-1 · Oklab (Ottosson)</span><span data-l="tr">Nayatani (1997) · Hellwig, Stolitzka &amp; Fairchild (2022) · IEC 61966-2-1 · Oklab (Ottosson)</span></p>
+</div></footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  function setLang(l) {
+    l = (l === "tr") ? "tr" : "en";
+    root.lang = l;
+    try { localStorage.setItem("chromance_site_lang", l); } catch (e) {}
+    document.querySelectorAll(".lang button").forEach(function (b) { b.classList.toggle("on", b.dataset.set === l); });
+  }
+  var saved = null;
+  try { saved = localStorage.getItem("chromance_site_lang"); } catch (e) {}
+  setLang(saved || ((navigator.language || "en").toLowerCase().indexOf("tr") === 0 ? "tr" : "en"));
+  document.querySelectorAll(".lang button").forEach(function (b) {
+    b.addEventListener("click", function () { setLang(b.dataset.set); });
+  });
+
+  // Auto-link to the repo when hosted on GitHub Pages: https://<user>.github.io/<repo>/
+  var repo = "https://github.com";
+  var host = location.hostname;
+  if (/\.github\.io$/.test(host)) {
+    var user = host.split(".")[0];
+    var name = location.pathname.split("/").filter(Boolean)[0] || (user + ".github.io");
+    repo = "https://github.com/" + user + "/" + name;
+  }
+  document.getElementById("lnkRepo").href = repo;
+  document.getElementById("lnkRepo2").href = repo;
+  document.getElementById("lnkRel").href = repo + "/releases/latest";
+  document.getElementById("lnkIssues").href = repo + "/issues";
+})();
+</script>
+</body>
+</html>

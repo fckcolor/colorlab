@@ -1,0 +1,36 @@
+[project]
+name = "colorlab"
+version = "3.14.0"
+description = "Chromance — Helmholtz-Kohlrausch (HK) real-time color science studio & OpenFX plugin"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = [
+    "colour-science>=0.4.4",
+    "numpy>=1.26.4,<2.0",
+    "scipy>=1.13.1",
+    "sympy>=1.14.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.4.2",
+]
+tools = [
+    "pillow>=10.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["src/colorlab/validation"]
+python_files = ["*_tests.py", "test_*.py"]
+filterwarnings = [
+    "ignore::pyparsing.warnings.PyparsingDeprecationWarning:matplotlib.*",
+]
+
+[project.scripts]
+colorlab = "colorlab:main"
+chromance-studio = "colorlab.studio.server:main"
+
+[build-system]
+requires = ["uv_build>=0.13.15,<0.14.0"]
+build-backend = "uv_build"

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Chromance — Live HK Broadcast Monitor &amp; Color Science Studio</title>
+<link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="mode-grading">
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo-dot"></div>
+      <h1>Chromance</h1>
+      <span class="ver">v{{CHROMANCE_VERSION}}</span>
+      <div class="mode-switch" id="uiModeSwitch" data-i18n-title="tip_ui_mode" title="Daily colorist interface or full scientific laboratory view (L)">
+        <button data-v="grading" class="active">Grading</button>
+        <button data-v="lab">Lab</button>
+      </div>
+      <div class="mode-switch" id="langSwitch" data-i18n-title="tip_lang_switch" title="Switch interface language (English / Türkçe)">
+        <button data-lang="en">EN</button>
+        <button data-lang="tr" class="active">TR</button>
+      </div>
+      <span class="sub lab-only">Nayatani (1997) &amp; Hellwig (2022) · HD 960×540 10-bit / HDR16F</span>
+    </div>
+    <div class="pills">
+      <div id="pillBridge" class="pill accent">RESOLVE: WAITING</div>
+      <div id="pillVal" class="pill pass" data-i18n-title="tip_val_pill" title="Scientific validation status (details in Lab mode)">OK</div>
+      <div id="pillGamma" class="pill accent lab-only">Γ: —</div>
+      <button id="btnBypass" class="btn" data-i18n-title="tip_bypass" title="Toggle HK Compensation instantly (B)">Bypass (B)</button>
+      <button id="btnExportLut" class="btn btn-lut" data-i18n-title="tip_export_lut" title="Export active HK settings as a 33³ .cube 3D LUT (E)">Export .cube</button>
+      <button id="btnFloat" class="btn" data-i18n="btn_float" data-i18n-title="tip_float" title="Keep window floating above DaVinci Resolve (⌘⇧T)">Always on Top</button>
+      <button id="btnLock" class="btn" data-i18n="btn_lock" data-i18n-title="tip_lock" title="Lock/unlock pixel readout (Space)">Lock (Space)</button>
+      <button id="btnHelp" class="btn" data-i18n-title="tip_help" title="Keyboard shortcuts guide (? or H)">?</button>
+      <button id="btnReset" class="btn" data-i18n="btn_reset" data-i18n-title="tip_reset" title="Reset all parameters (R)">Reset</button>
+    </div>
+  </header>
+  <div id="verBanner" class="ver-banner">
+    <div id="verBannerMsg">⚠️ DaVinci Resolve is running an older OpenFX plugin. Run the installer command for timeline-locked HD 960×540 streaming &amp; 360° Split: <code>{{INSTALL_OFX_CMD}}</code></div>
+    <button id="btnCopyInstall" class="fix-btn" data-i18n="btn_copy_cmd">Copy Command</button>
+  </div>
+
+  <main>
+    <!-- LEFT RAIL: Clean Grading Controls (Lab controls auto-hidden in Grading mode) -->
+    <aside class="rail">
+      <div class="card">
+        <div class="card-title"><span data-i18n="sec_profiles">Quick Profiles</span><span class="meta" data-i18n="meta_one_click">1-Click</span></div>
+        <div class="preset-grid" id="presetGrid">
+          <button class="preset-btn" data-preset="cinema"><strong data-i18n="pre_cinema">Cinema</strong><span data-i18n="pre_cinema_sub">Dim 20 · HK 100%</span></button>
+          <button class="preset-btn" data-preset="studio"><strong data-i18n="pre_studio">Studio Ref</strong><span data-i18n="pre_studio_sub">Ref 64 · HK 100%</span></button>
+          <button class="preset-btn active" data-preset="web"><strong data-i18n="pre_web">Web / Rec.709</strong><span data-i18n="pre_web_sub">Bright 100 · HK 100%</span></button>
+          <button class="preset-btn" data-preset="portrait"><strong data-i18n="pre_portrait">Portrait / Skin</strong><span data-i18n="pre_portrait_sub">Skin 75% · Soft</span></button>
+        </div>
+        <div class="ab-row">
+          <button id="btnSlotA" class="ab-btn active" data-i18n-title="tip_slot_a" title="Load Slot A (Alt+1) · Double-click or Save: update">A</button>
+          <button id="btnSlotB" class="ab-btn" data-i18n-title="tip_slot_b" title="Load Slot B (Alt+2) · Double-click or Save: update">B</button>
+          <button id="btnSaveSlot" class="ab-save" data-i18n="btn_save_slot" data-i18n-title="tip_save_slot" title="Save active settings to selected A/B slot">Save Slot</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span data-i18n="sec_hk_ctrl">HK Color Control</span><span class="meta lab-only" id="lblKbr">K_Br=1.074</span></div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span data-i18n="lbl_in_space">Input Color Space</span></div>
+          <select id="selOfxSpace">
+            <option value="host" selected data-i18n="opt_from_resolve">From Resolve (Auto)</option>
+            <option value="rec709">Rec.709 (Gamma 2.4)</option>
+            <option value="srgb">sRGB (IEC 61966-2-1)</option>
+            <option value="linear">Linear Rec.709 / sRGB</option>
+            <option value="dwg">DaVinci Wide Gamut / Int.</option>
+            <option value="p3">Display P3 (sRGB Curve)</option>
+            <option value="rec2020">Rec.2020 (Gamma 2.4)</option>
+            <option value="acescct">ACEScct (AP1 D60→D65)</option>
+          </select>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span data-i18n="lbl_out_space">Output Space (Resolve CST)</span></div>
+          <select id="selOutputSpace" data-i18n-title="tip_out_space" title="Same as Input: pure HK compensation. Selecting a target space (e.g. Rec.709 / sRGB) applies 1:1 CST + Filmic DRT across Resolve, Monitor & .cube LUT.">
+            <option value="same" selected data-i18n="opt_same_space">Same as Input (Pure HK)</option>
+            <option value="rec709">Rec.709 (Gamma 2.4)</option>
+            <option value="srgb">sRGB (IEC 61966-2-1)</option>
+            <option value="p3">Display P3 (sRGB Curve)</option>
+            <option value="rec2020">Rec.2020 (Gamma 2.4)</option>
+            <option value="dwg">DaVinci Wide Gamut / Int.</option>
+            <option value="acescct">ACEScct (AP1 D60→D65)</option>
+            <option value="linear">Linear Rec.709 / sRGB</option>
+          </select>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span data-i18n="lbl_strength">HK Compensation Strength</span><span class="val" id="valStrength">100%</span></div>
+          <input id="slStrength" type="range" min="0" max="200" step="1" value="100" data-default="100" data-i18n-title="tip_sl_strength" title="Double-click: reset to 100%" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span data-i18n="lbl_la">Viewing Environment (L_a)</span><span class="val" id="valLa">100.0 cd/m²</span></div>
+          <input id="slLa" type="range" min="5" max="250" step="0.5" value="100" data-default="100" data-i18n-title="tip_sl_la" title="Double-click: reset to 100 cd/m²" />
+        </div>
+        <div class="ctrl">
+          <div class="seg three" id="laPresets">
+            <button data-la="20" data-i18n="la_dim">Dim 20</button>
+            <button data-la="63.66" data-i18n="la_ref">Ref 64</button>
+            <button data-la="100" class="active" data-i18n="la_bright">Bright 100</button>
+          </div>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span data-i18n="lbl_skin">Skin-Tone Protection</span><span class="val" id="valSkin">0%</span></div>
+          <input id="slSkin" type="range" min="0" max="100" step="1" value="0" data-default="0" data-i18n-title="tip_sl_skin" title="Double-click: reset to 0%" />
+        </div>
+        <div class="ctrl lab-only">
+          <div class="ctrl-head"><span>Nayatani Method</span></div>
+          <div class="seg" id="segMethod">
+            <button data-v="VCC" class="active">VCC (-0.866)</button>
+            <button data-v="VAC">VAC (-0.134)</button>
+          </div>
+        </div>
+        <div class="ctrl lab-only">
+          <div class="ctrl-head"><span>Compensation Mode</span></div>
+          <div class="seg three" id="segMode">
+            <button data-v="object_lstar" class="active">L* Exact</button>
+            <button data-v="luminous_ratio">Eq.15 B/L</button>
+            <button data-v="legacy_linear">XYZ / Γ</button>
+          </div>
+        </div>
+        <div class="ctrl lab-only">
+          <div class="ctrl-head"><span>sRGB Gamut Policy</span></div>
+          <select id="selGamut">
+            <option value="flag_only" selected data-i18n="opt_flag_only">flag_only (Flag OOG)</option>
+            <option value="chroma_compress" data-i18n="opt_chroma_compress">chroma_compress (Const-Y Compress)</option>
+            <option value="max_in_gamut_chroma" data-i18n="opt_max_chroma">max_in_gamut_chroma (C_max Limit)</option>
+          </select>
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span data-i18n="lbl_split_pos">Split A/B Position</span><span class="val" id="valWipe">50%</span></div>
+          <input id="slWipe" type="range" min="0" max="100" step="1" value="50" data-default="50" data-i18n-title="tip_sl_wipe" title="Double-click: reset to 50% (← / →)" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span data-i18n="lbl_split_angle">Split Angle / Direction</span><span class="val" id="valSplitAngle">0° (L/R)</span></div>
+          <input id="slSplitAngle" type="range" min="0" max="360" step="1" value="0" data-default="0" data-i18n-title="tip_sl_angle" title="Double-click: reset to 0° (W / [ / ] / X)" />
+        </div>
+        <div class="toggles">
+          <label data-i18n-title="tip_overlay_sync" title="Mirrors View Mode (HK-Comp / Original / False-Color / OOG Mask) and 360° Split A/B 1:1 to DaVinci Resolve output (O). Turn off for clean HK grading output only."><input type="checkbox" id="chkOfxOverlaySync" checked /> <span data-i18n="tog_overlay_sync">Mirror to Resolve (1:1)</span></label>
+          <label data-i18n-title="tip_show_legend" title="Show/hide the bottom 6-stop scale legend when False-Color is active"><input type="checkbox" id="chkShowLegend" checked /> <span data-i18n="tog_legend">False-Color Legend</span></label>
+          <label><input type="checkbox" id="chkGamutSoft" /> <span data-i18n="tog_gamut_soft">Soft Gamut Protect</span></label>
+          <label><input type="checkbox" id="chkVideoCloud" checked /> <span data-i18n="tog_video_cloud">Video Color Cloud</span></label>
+          <label class="lab-only"><input type="checkbox" id="chkContours" checked /> <span data-i18n="tog_contours">Iso-Γ Contours</span></label>
+          <label class="lab-only"><input type="checkbox" id="chkWideGamut" checked /> <span>P3 &amp; Rec.2020</span></label>
+          <label class="lab-only"><input type="checkbox" id="chkOog" checked /> <span data-i18n="tog_oog">OOG Boundary</span></label>
+        </div>
+      </div>
+
+      <div class="card lab-only">
+        <div class="card-title"><span data-i18n="sec_ref_grid">Reference Grid (Standalone)</span><span class="meta" id="valYMeta">L* 49.5</span></div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Target Physical Y</span><span class="val" id="valY">0.180</span></div>
+          <input id="slY" type="range" min="0.05" max="0.50" step="0.005" value="0.18" data-default="0.18" />
+        </div>
+        <div class="ctrl">
+          <div class="ctrl-head"><span>Max Oklab Chroma</span><span class="val" id="valCmax">0.180</span></div>
+          <input id="slCmax" type="range" min="0.06" max="0.28" step="0.005" value="0.18" data-default="0.18" />
+        </div>
+      </div>
+
+      <div class="card lab-only">
+        <div class="card-title"><span>SymPy · SciPy · Hellwig 2022</span><span class="meta" id="tcVersions">—</span></div>
+        <div class="readout">
+          <div class="r-row"><span class="r-k">Pearson r / Spearman ρ</span><span class="r-v" id="tcCorr">—</span></div>
+          <div class="r-row"><span class="r-k">Hellwig RMSE / Max</span><span class="r-v" id="tcRmse">—</span></div>
+          <div class="r-row"><span class="r-k" data-i18n="lbl_peak_hue">Peak Diff Hue</span><span class="r-v" id="tcPeakHue">—</span></div>
+          <div class="r-row"><span class="r-k">dK_Br / dL_a</span><span class="r-v" id="tcSymKbr">—</span></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER STAGE: Hero 16:9 Live Monitor (Top) + 3 Synchronized Color-Space Scopes (Bottom) -->
+    <section class="stage">
+      <!-- HERO LIVE TIME PLAYBACK MONITOR -->
+      <div class="viz-card">
+        <div class="viz-bar">
+          <div>
+            <span class="viz-title">Live Time Playback Monitor</span>
+            <span class="viz-sub" id="monMeta"> · Waiting for signal (DaVinci Resolve → Chromance HK)</span>
+          </div>
+          <div class="viz-btns">
+            <button id="btnMonDrt" class="active" data-i18n-title="tip_drt" title="C¹ Filmic DRT + Constant-Y Gamut Mapping (1:1 synced with Resolve Output CST & Monitor)">DRT</button>
+            <button id="btnMonSplit" class="active" style="display:none;" data-i18n-title="tip_split_toggle" title="Before/After Split View inside False-Color / OOG Mask [S]">Split</button>
+            <div class="viz-btns split-dir-btns" id="splitDirBtns" data-i18n-title="tip_split_dirs" title="Split direction: L/R (0°), Top/Bottom (90°), Diagonal (45°/135°), Flip (X) · Drag ring handle or Alt+Drag to rotate">
+              <button data-ang="0" class="active" data-i18n-title="tip_dir_0" title="Left / Right (0°)">│</button>
+              <button data-ang="90" data-i18n-title="tip_dir_90" title="Top / Bottom (90°)">─</button>
+              <button data-ang="45" data-i18n-title="tip_dir_45" title="Diagonal (45°)">╱</button>
+              <button data-ang="135" data-i18n-title="tip_dir_135" title="Anti-Diagonal (135°)">╲</button>
+              <button id="btnFlipSplit" data-i18n-title="tip_dir_flip" title="Flip Before / After (+180°) [X]">⇄</button>
+            </div>
+            <button id="btnFcSplitMode" style="display:none;" data-i18n-title="tip_fc_mode" title="Cycle False-Color mode [Shift+F]: Residual Γ, Applied ΔL*, HK Map | HK-Comp, Original | HK Map">Residual Γ (Before|After)</button>
+            <div class="viz-btns" id="monModeBtns">
+              <button data-v="orig" data-i18n-title="tip_v_orig" title="Pure Original (Before) [1]">Original</button>
+              <button data-v="split" class="active" data-i18n-title="tip_v_split" title="Before / After Split Comparison [2 or S]">Before | After</button>
+              <button data-v="comp" data-i18n-title="tip_v_comp" title="Full-Screen After (HK Compensated) [3]">After (HK)</button>
+              <button data-v="falsecolor" data-i18n-title="tip_v_fc" title="HK False-Color Map [4 or F]">HK False-Color</button>
+              <button data-v="oog" data-i18n-title="tip_v_oog" title="Out-of-Gamut &amp; HDR OOG Mask [5]">OOG Mask</button>
+            </div>
+            <button id="btnLabGrid" class="lab-only" data-i18n="btn_test_grid" data-i18n-title="tip_test_grid" title="Show reference Oklab test grid when offline">Test Grid</button>
+          </div>
+        </div>
+        <div class="canvas-wrap"><canvas id="cvMonitorGL" style="pointer-events:none;"></canvas><canvas id="cvMonitor"></canvas></div>
+      </div>
+
+      <!-- 3 LIVE COLOR-SPACE SCOPES UNDER THE MONITOR -->
+      <div class="stage-bot">
+        <!-- Scope 1: CIE Chromaticity Horseshoe + Live Video Cloud -->
+        <div class="viz-card">
+          <div class="viz-bar">
+            <div><span class="viz-title" id="cieTitle">CIE 1976 (u', v')</span></div>
+            <div class="viz-btns" id="cieModeBtns">
+              <button data-v="uv" class="active">u'v'</button>
+              <button data-v="xy">xy</button>
+            </div>
+          </div>
+          <div class="canvas-wrap"><canvas id="cvCIE"></canvas></div>
+        </div>
+
+        <!-- Scope 2: 360° Oklab Polar Vectorscope + Live Video Cloud -->
+        <div class="viz-card">
+          <div class="viz-bar">
+            <div><span class="viz-title">Oklab Vectorscope</span></div>
+            <div class="viz-btns" id="wheelBtns">
+              <button data-v="split" class="active">Split</button>
+              <button data-v="orig">Orig</button>
+              <button data-v="comp">Comp</button>
+            </div>
+          </div>
+          <div class="canvas-wrap"><canvas id="cvWheel"></canvas></div>
+        </div>
+
+        <!-- Scope 3: Live Perceptual Waveform, Gamma Histogram & Theoretical Curves -->
+        <div class="viz-card">
+          <div class="viz-bar">
+            <div><span class="viz-title" id="curveTitle">Live Γ Histogram</span></div>
+            <div class="viz-btns" id="curveBtns">
+              <button data-v="hist" class="active" data-i18n-title="tip_hist" title="Live Video Γ Distribution">Γ Hist</button>
+              <button data-v="wave" data-i18n-title="tip_wave" title="Live Perceptual L* vs HK L*_eq Waveform">L* Wave</button>
+              <button data-v="gamma">Γ vs C</button>
+              <button data-v="ycomp">Y_comp</button>
+              <button data-v="hellwig">Hellwig</button>
+            </div>
+          </div>
+          <div class="canvas-wrap"><canvas id="cvCurves"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT RAIL: Smart Scene Diagnostics, Live Telemetry & 8-Check Self-Validation -->
+    <aside class="rail">
+      <div class="card">
+        <div class="card-title"><span data-i18n="sec_diag">Smart Scene Diagnostics</span><span class="meta" id="vidRes">Standalone</span></div>
+        <div id="diagPanel"><div class="diag-item INFO diag-placeholder"><div class="diag-head"><span class="diag-tag" data-i18n="tag_ready">READY</span><span class="diag-title" data-i18n="diag_wait_title">Waiting for Resolve</span></div><div class="diag-msg" data-i18n="diag_wait_msg">Add the Chromance HK OpenFX node in DaVinci Resolve to start automatic live frame analysis.</div></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span data-i18n="sec_telemetry">Live Frame &amp; Pixel Readout</span><span class="meta" id="lblSrc">—</span></div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="k">Mean Γ</div><div class="v" id="kMeanG">—</div></div>
+          <div class="kpi"><div class="k">Peak Γ</div><div class="v" id="kPeakG">—</div></div>
+          <div class="kpi"><div class="k">OOG %</div><div class="v" id="kOog">—</div></div>
+        </div>
+        <div class="swatch-pair">
+          <div class="swatch-box">
+            <div id="swOrig" class="swatch-color"></div>
+            <div class="swatch-meta">
+              <div class="tag"><span>ORIGINAL</span><span id="swOrigY">Y=0.180</span></div>
+              <div class="hex" id="swOrigHex">#------</div>
+            </div>
+          </div>
+          <div class="swatch-box">
+            <div id="swComp" class="swatch-color"></div>
+            <div class="swatch-meta">
+              <div class="tag"><span>HK-COMP</span><span id="swCompY">Y=0.100</span></div>
+              <div class="hex" id="swCompHex">#------</div>
+            </div>
+          </div>
+        </div>
+        <div class="readout">
+          <div class="r-row"><span class="r-k" data-i18n="lbl_hk_effect">HK Effect (Γ)</span><span class="r-v" id="rGammas">—</span></div>
+          <div class="r-row"><span class="r-k" data-i18n="lbl_lstar_ba">Lightness L* (Before→After)</span><span class="r-v" id="rLstar">—</span></div>
+          <div class="r-row lab-only"><span class="r-k">Oklab L · C · h</span><span class="r-v" id="rOklab">—</span></div>
+          <div class="r-row lab-only"><span class="r-k">CIE u'v' / xy</span><span class="r-v" id="rUvXy">—</span></div>
+          <div class="r-row lab-only"><span class="r-k">Linear sRGB</span><span class="r-v" id="rLinRgb">—</span></div>
+        </div>
+        <div class="gamut-badges">
+          <div id="bSrgb" class="g-badge in">sRGB</div>
+          <div id="bP3" class="g-badge in">P3</div>
+          <div id="b2020" class="g-badge in">Rec.2020</div>
+        </div>
+      </div>
+
+      <div class="card lab-only">
+        <div class="card-title"><span data-i18n="sec_val">Scientific Validation (8-Check)</span><span class="meta" id="valCycle">#—</span></div>
+        <div id="valBanner" class="val-banner PASS" data-i18n="val_checking">Validating...</div>
+        <div id="valList"></div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<!-- Keyboard Shortcuts Overlay Modal (? / H) -->
+<div id="shortcutModal" class="modal-backdrop" aria-hidden="true">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span data-i18n="sc_header">Keyboard Shortcuts &amp; 360° Split Controls</span>
+      <button id="btnCloseHelp" class="btn" data-i18n="btn_close_esc">Close (Esc)</button>
+    </div>
+    <div class="shortcut-grid">
+      <div class="sc-sec">
+        <div class="sc-title" data-i18n="sc_sec_mon">Monitor &amp; View</div>
+        <div class="sc-row"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><kbd>5</kbd><span data-i18n="sc_1_5">Original · Before|After · After (HK) · False-Color · OOG Mask</span></div>
+        <div class="sc-row"><kbd>B</kbd><span data-i18n="sc_b">Bypass HK Compensation (0% ↔ active)</span></div>
+        <div class="sc-row"><kbd>F</kbd><span data-i18n="sc_f">Toggle HK False-Color on / off</span></div>
+        <div class="sc-row"><kbd>⇧F</kbd><span data-i18n="sc_sf">Cycle False-Color mode (Residual Γ · ΔL* · Map|Comp · Orig|Map)</span></div>
+        <div class="sc-row"><kbd>L</kbd><span data-i18n="sc_l">Toggle Grading ↔ Lab workspace</span></div>
+        <div class="sc-row"><kbd>Space</kbd><span data-i18n="sc_space">Lock / unlock pixel measurement</span></div>
+      </div>
+      <div class="sc-sec">
+        <div class="sc-title" data-i18n="sc_sec_split">360° Split A/B &amp; Parameters</div>
+        <div class="sc-row"><kbd>S</kbd><span data-i18n="sc_s">Toggle Split A/B on / off</span></div>
+        <div class="sc-row"><kbd>W</kbd><span data-i18n="sc_w">Cycle Split direction: L/R → Top/Bottom → 45° → 135°</span></div>
+        <div class="sc-row"><kbd>X</kbd><span data-i18n="sc_x">Flip Before / After sides (+180°)</span></div>
+        <div class="sc-row"><kbd>[</kbd><kbd>]</kbd><span data-i18n="sc_br">Rotate Split angle −15° / +15° (or drag ring handle)</span></div>
+        <div class="sc-row"><kbd>←</kbd><kbd>→</kbd><span data-i18n="sc_lr">Nudge Split line −5% / +5% (0: 50% center)</span></div>
+        <div class="sc-row"><kbd>↑</kbd><kbd>↓</kbd><span data-i18n="sc_ud">HK Strength +5% / −5% (Shift for ±1%)</span></div>
+        <div class="sc-row"><kbd>G</kbd><span data-i18n="sc_g">Soft Gamut Protection · O: Mirror to Resolve</span></div>
+        <div class="sc-row"><kbd>K</kbd><span data-i18n="sc_k">Skin Protection: 0% → 50% → 75% → 100%</span></div>
+        <div class="sc-row"><kbd>E</kbd><span data-i18n="sc_e">Export 33³ .cube 3D LUT · ⌥1 / ⌥2: A/B Slots</span></div>
+        <div class="sc-row"><kbd>R</kbd><span data-i18n="sc_r">Reset all parameters · ? / H: This overlay</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+window.__CHROMANCE_VERSION__ = {{CHROMANCE_VERSION_JSON}};
+window.__CHROMANCE_FS_SRC__ = {{CHROMANCE_FS_SRC_JSON}};
+window.__CHROMANCE_INSTALL_CMD__ = {{INSTALL_OFX_CMD_JSON}};
+</script>
+<script src="/static/app.js"></script>
+</body>
+</html>
