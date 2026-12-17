@@ -67,7 +67,7 @@ flowchart LR
 No manual `sudo` paths required! Either **double-click `Install Chromance.command`** in Finder, or run:
 
 ```bash
-git clone <YOUR_GITHUB_REPO_URL> chromance
+git clone https://github.com/fckcolor/colorlab chromance
 cd chromance
 ./install.sh
 ```
